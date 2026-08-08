@@ -14,6 +14,9 @@ extension [String] {
                     arg.replacing("'", with: "\\'").replacing("\"", with: "\\\"").doubleQuoted
                 case containsWhitespaces:
                     arg.singleQuoted
+                case arg.isEmpty:
+                    // An empty argument must be quoted, otherwise it's lost once the args are joined with spaces
+                    arg.singleQuoted
                 default:
                     arg
             }
