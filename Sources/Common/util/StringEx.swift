@@ -40,20 +40,33 @@ extension [String] {
         if isEmpty {
             return ""
         }
-        var remainingLen = maxLength
-        let separatorCount = separator.count
-        var result: String = first.orDie()
-        for _elem in self.dropFirst() {
-            let elemCount = separatorCount + _elem.count
-            if remainingLen < elemCount / 2 {
-                return result + separator + trailing
-            }
+        let trailingLen = trailing.count
+        let seed = first.orDie()
+        // The seed counts toward the length budget. The result stays within `maxLength` as long as the seed fits
+        // (the seed itself is always preserved in full, so a seed longer than `maxLength` is returned verbatim).
+        var remainingLen = maxLength - seed.count
+        var result: String = seed
+        let rest = dropFirst()
+        for (index, _elem) in rest.enumerated() {
             let elem = separator + _elem
-            if elemCount < remainingLen {
+            let elemCount = elem.count
+            let isLast = index == rest.count - 1
+            // Reserve room for the trailing marker unless this is the last element (if the last element fits, nothing after it is truncated)
+            let budget = isLast ? remainingLen : remainingLen - trailingLen
+            if elemCount <= budget {
                 result += elem
                 remainingLen -= elemCount
             } else {
-                return result + elem.prefix(remainingLen) + trailing
+                // The element doesn't fully fit. Take a prefix of it (when more than half of it fits),
+                // then append the trailing marker, keeping the whole result within `maxLength`.
+                let room = Swift.max(0, remainingLen - trailingLen)
+                if room > elemCount / 2 {
+                    result += elem.prefix(room)
+                }
+                if result.count + trailingLen <= maxLength {
+                    result += trailing
+                }
+                return result
             }
         }
         return result
